@@ -1,0 +1,61 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Transmittal.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="200"
+        Width="400" Height="200"
+        x:Class="Transmittal.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="Transmittal">
+
+    <Design.DataContext>
+        <vm:MainWindowViewModel/>
+    </Design.DataContext>
+
+    <StackPanel>
+        <StackPanel Orientation="Horizontal" 
+                    Margin="0,10,0,0">
+            <Button Content="Выбрать Excel-файл"
+                    HorizontalContentAlignment="Center"
+                    Width="180"
+                    Click="OnSelectFileClick"/>
+            <TextBlock Text="!" 
+                       Foreground="Orange"
+                       FontWeight="Bold"
+                       Margin="2,0,0,0" 
+                       VerticalAlignment="Center"
+                       ToolTip.Tip="Если не выбран, будет использоваться файл 'ТЗ.Transmittal.xlsx' из папки bin (рядом с exe)"/>
+            <TextBlock Name="SelectedFileText"
+                       MinWidth="120"
+                       VerticalAlignment="Center"
+                       HorizontalAlignment="Center"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal"
+                    Margin="0,10,0,0">
+            <Button Content="Выбрать папку вывода"
+                    Width="180"
+                    HorizontalContentAlignment="Center"
+                    Click="OnSelectFolderClick"/>
+            <TextBlock Text="!"
+                       Foreground="Orange"
+                       FontWeight="Bold"
+                       Margin="2,0,0,0"
+                       VerticalAlignment="Center"
+                       ToolTip.Tip="Если не выбрана, результат будет создан в папке bin (рядом с exe)"/>
+            <TextBlock Name="SelectedFolderText" 
+                       MinWidth="120"
+                       VerticalAlignment="Center"
+                       HorizontalAlignment="Center"/>
+        </StackPanel>
+        <Button Content="Обработать Transmittal"
+                Margin="0,10,0,0"
+                HorizontalAlignment="Center"
+                Click="OnProcessTransmittalClick"/>
+        <TextBlock Name="StatusText"
+                   Margin="0,10,0,0"
+                   Foreground="Green"
+                   TextWrapping="Wrap"
+                   HorizontalAlignment="Center"/>
+    </StackPanel>
+</Window>

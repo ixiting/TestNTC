@@ -1,0 +1,43 @@
+# Build results
+bin/
+obj/
+
+# User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.userprefs
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Rider/VSCode/JetBrains
+.idea/
+.vscode/
+*.sln.iml
+
+# Logs and temp
+*.log
+*.tmp
+*.swp
+
+# Avalonia designer
+.avalonia/
+
+# Test results
+TestResults/
+
+# Others
+*.dbmdl
+*.bak
+*.cache
+*.pidb
+*.svd
+_ReSharper*/
+
+# NuGet
+*.nupkg
+packages/
+.nuget/
