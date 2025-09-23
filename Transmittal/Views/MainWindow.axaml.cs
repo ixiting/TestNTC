@@ -13,64 +13,132 @@ public partial class MainWindow : Window
         InitializeComponent();
     }
 
+    /// <summary>
+    /// Обработчик выбора Excel-файла.
+    /// </summary>
     [Obsolete("Obsolete")]
     private async void OnSelectFileClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog
-        {
-            Title = "Выберите Excel-файл",
-            AllowMultiple = false,
-            Filters = { new FileDialogFilter { Name = "Excel", Extensions = { "xlsx", "xls" } } }
-        };
-        var result = await dialog.ShowAsync(this);
-        if (result is not { Length: > 0 }) return;
-        _selectedFile = result[0];
-        if (this.FindControl<TextBlock>("SelectedFileText") is { } tb)
-            tb.Text = _selectedFile;
+        _selectedFile = await SelectExcelFileAsync();
+        SetTextBlockText("SelectedFileText", _selectedFile);
     }
 
+    /// <summary>
+    /// Обработчик выбора папки для вывода.
+    /// </summary>
     [Obsolete("Obsolete")]
     private async void OnSelectFolderClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        var dialog = new OpenFolderDialog
-        {
-            Title = "Выберите папку для вывода"
-        };
-        var result = await dialog.ShowAsync(this);
-        if (string.IsNullOrWhiteSpace(result)) return;
-        _selectedFolder = result;
-        if (this.FindControl<TextBlock>("SelectedFolderText") is { } tb)
-            tb.Text = _selectedFolder;
+        _selectedFolder = await SelectFolderAsync();
+        SetTextBlockText("SelectedFolderText", _selectedFolder);
     }
 
-    private void OnProcessTransmittalClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    /// <summary>
+    /// Обработчик кнопки запуска обработки transmittal.
+    /// </summary>
+    private async void OnProcessTransmittalClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        // Если не выбран файл, используем файл из bin
-        var excelPath = _selectedFile;
-        if (string.IsNullOrWhiteSpace(excelPath))
-        {
-            var binDir = AppContext.BaseDirectory;
-            excelPath = System.IO.Path.Combine(binDir, "ТЗ.Transmittal.xlsx");
-        }
-
-        // Если не выбрана папка, используем bin
-        var outputRoot = _selectedFolder;
-        if (string.IsNullOrWhiteSpace(outputRoot))
-        {
-            outputRoot = AppContext.BaseDirectory;
-        }
-
-        var statusText = this.FindControl<TextBlock>("StatusText");
+        var excelPath = GetExcelPathOrDefault();
+        var outputRoot = GetOutputRootOrDefault();
         try
         {
-            TransmittalProcessor.ProcessTransmittal(excelPath, outputRoot);
-            if (statusText != null)
-                statusText.Text = $"Готово! Файловая структура создана в: {outputRoot}";
+            // Парсим Excel
+            var parser = new ExcelTransmittalParser();
+            var entries = await System.Threading.Tasks.Task.Run(() => parser.Parse(excelPath));
+            if (entries.Count == 0)
+            {
+                SetStatus("В файле нет данных для обработки.");
+                return;
+            }
+            // Создаём структуру
+            var fileService = new FileService();
+            await System.Threading.Tasks.Task.Run(() => fileService.CreateStructure(entries, outputRoot));
+            SetStatus($"Готово! Файловая структура создана в: {outputRoot}");
         }
         catch (Exception ex)
         {
-            if (statusText != null)
-                statusText.Text = $"Ошибка: {ex.Message}";
+            SetStatus($"Ошибка: {ex.Message}");
         }
+    }
+
+    /// <summary>
+    /// Открывает диалог выбора Excel-файла.
+    /// </summary>
+    [Obsolete("Obsolete")]
+    private async System.Threading.Tasks.Task<string?> SelectExcelFileAsync()
+    {
+        try
+        {
+            var dialog = new OpenFileDialog
+            {
+                Title = "Выберите Excel-файл",
+                AllowMultiple = false,
+                Filters = { new FileDialogFilter { Name = "Excel", Extensions = { "xlsx", "xls" } } }
+            };
+            var result = await dialog.ShowAsync(this);
+            return result is { Length: > 0 } ? result[0] : null;
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Ошибка выбора файла: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Открывает диалог выбора папки.
+    /// </summary>
+    [Obsolete("Obsolete")]
+    private async System.Threading.Tasks.Task<string?> SelectFolderAsync()
+    {
+        try
+        {
+            var dialog = new OpenFolderDialog { Title = "Выберите папку для вывода" };
+            var result = await dialog.ShowAsync(this);
+            return string.IsNullOrWhiteSpace(result) ? null : result;
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Ошибка выбора папки: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Устанавливает текст в TextBlock по имени.
+    /// </summary>
+    private void SetTextBlockText(string name, string? text)
+    {
+        if (this.FindControl<TextBlock>(name) is { } tb)
+            tb.Text = text ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Получает путь к Excel-файлу или значение по умолчанию.
+    /// </summary>
+    private string GetExcelPathOrDefault()
+    {
+        if (!string.IsNullOrWhiteSpace(_selectedFile))
+            return _selectedFile;
+        var binDir = AppContext.BaseDirectory;
+        return System.IO.Path.Combine(binDir, "ТЗ.Transmittal.xlsx");
+    }
+
+    /// <summary>
+    /// Получает путь к папке вывода или значение по умолчанию.
+    /// </summary>
+    private string GetOutputRootOrDefault()
+    {
+        if (!string.IsNullOrWhiteSpace(_selectedFolder))
+            return _selectedFolder;
+        return AppContext.BaseDirectory;
+    }
+
+    /// <summary>
+    /// Устанавливает статус выполнения в основной TextBlock.
+    /// </summary>
+    private void SetStatus(string message)
+    {
+        SetTextBlockText("StatusText", message);
     }
 }
